@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VICE CITY // THE BIRTHDAY HEIST</title>
+
+  <!-- Leaflet 地圖套件（免 API Key，支援 GitHub Pages） -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root {
+      --pink: #ff2a85;
+      --orange: #ff8c42;
+      --purple: #6a0dad;
+      --cyan: #00f0ff;
+      --bg-dark: #0e041a;
+      --card-bg: rgba(20, 7, 38, 0.94);
+      --text-main: #f8f0ff;
+      --text-muted: #b8a3d1;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+    }
+
+    /* 背景地圖容器 */
+    #map {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #0e041a;
+    }
+
+    /* Vice City 紫粉霓虹濾鏡 */
+    .leaflet-tile-pane {
+      filter: hue-rotate(250deg) saturate(1.45) brightness(0.92) contrast(1.1);
+    }
+
+    /* 頂部 HUD 列 */
+    .hud-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: rgba(14, 4, 26, 0.85);
+      border: 1px solid rgba(255, 42, 133, 0.55);
+      border-radius: 14px;
+      box-shadow: 0 0 18px rgba(255, 42, 133, 0.25);
+      backdrop-filter: blur(8px);
+      z-index: 500;
+    }
+
+    .brand {
+      font-weight: 900;
+      font-style: italic;
+      font-size: 0.92rem;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, var(--pink), var(--orange));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .stars { display: flex; gap: 3px; font-size: 1.2rem; }
+    .star { color: rgba(255, 255, 255, 0.2); transition: all 0.35s ease; }
+    .star.active {
+      color: #ffd700;
+      text-shadow: 0 0 10px var(--orange), 0 0 16px #ffd700;
+      transform: scale(1.15);
+    }
+
+    /* 右上快捷浮動按鈕（切換回憶點/回主線） */
+    .map-controls {
+      position: fixed;
+      top: 68px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 500;
+    }
+
+    .fab-btn {
+      padding: 8px 12px;
+      border-radius: 99px;
+      border: 1px solid rgba(0, 240, 255, 0.55);
+      background: rgba(14, 4, 26, 0.86);
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    }
+    .fab-btn.pink {
+      border-color: rgba(255, 42, 133, 0.6);
+      color: var(--pink);
+    }
+
+    /* 自訂地圖標記 */
+    .pin-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translate(-50%, -50%);
+    }
+
+    .pin-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      font-weight: 900;
+      border: 2px solid #fff;
+      box-shadow: 0 0 14px rgba(0,0,0,0.6);
+      position: relative;
+      background: #2b1447;
+    }
+
+    .pin-active .pin-circle {
+      background: linear-gradient(135deg, var(--pink), var(--orange));
+      box-shadow: 0 0 18px var(--pink);
+      animation: pulse 1.6s infinite;
+    }
+
+    .pin-done .pin-circle {
+      background: rgba(0, 240, 255, 0.25);
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px var(--cyan);
+    }
+
+    .pin-locked .pin-circle {
+      background: rgba(40, 30, 55, 0.85);
+      border-color: #777;
+      opacity: 0.75;
+    }
+
+    .pin-memory .pin-circle {
+      background: linear-gradient(135deg, #c026d3, var(--pink));
+      border-color: #ffb3d9;
+      box-shadow: 0 0 16px #c026d3;
+      width: 34px;
+      height: 34px;
+      font-size: 1rem;
+    }
+
+    .pin-label {
+      margin-top: 3px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(10, 2, 20, 0.88);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 42, 133, 0.75); }
+      70% { box-shadow: 0 0 0 16px rgba(255, 42, 133, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 42, 133, 0); }
+    }
+
+    /* 開場簡報遮罩 */
+    .intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: linear-gradient(180deg, rgba(14,4,26,0.45) 0%, rgba(14,4,26,0.95) 75%), url('./cover.jpg') center/cover no-repeat, #0e041a;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 28px 20px 36px;
+    }
+
+    .intro-overlay.hidden { display: none; }
+
+    .intro-box {
+      max-width: 440px;
+      width: 100%;
+      margin: 0 auto;
+      background: rgba(16, 5, 32, 0.88);
+      border: 1px solid rgba(255, 140, 66, 0.55);
+      border-radius: 18px;
+      padding: 22px 20px;
+      backdrop-filter: blur(8px);
+      text-align: center;
+    }
+
+    .intro-title {
+      font-size: 2rem;
+      font-weight: 900;
+      font-style: italic;
+      margin: 0 0 6px;
+      background: linear-gradient(90deg, #fff, var(--orange), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .intro-text {
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: #f0e4ff;
+      margin: 12px 0 20px;
+      text-align: left;
+    }
+
+    .btn-neon {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #fff;
+      background: linear-gradient(90deg, var(--pink), var(--orange));
+      box-shadow: 0 6px 18px rgba(255, 42, 133, 0.45);
+      cursor: pointer;
+    }
+
+    /* 底部滑出抽屜 (Bottom Sheet) */
+    .drawer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border-top: 2px solid var(--pink);
+      border-radius: 20px 20px 0 0;
+      padding: 18px 18px 26px;
+      z-index: 800;
+      transform: translateY(110%);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7);
+      max-height: 82vh;
+      overflow-y: auto;
+    }
+
+    .drawer.open { transform: translateY(0); }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+
+    .drawer-tag {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--orange);
+      letter-spacing: 1px;
+    }
+
+    .drawer-title {
+      font-size: 1.25rem;
+      font-weight: 900;
+      margin: 2px 0 0;
+    }
+
+    .btn-close {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .drawer-address {
+      font-size: 0.82rem;
+      color: var(--cyan);
+      margin-bottom: 12px;
+    }
+
+    /* 角色對話區塊 */
+    .dialogue-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 42, 133, 0.45);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 14px;
+    }
+
+    .avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 2px solid var(--pink);
+      flex-shrink: 0;
+      background: linear-gradient(135deg, var(--purple), var(--pink));
+    }
+
+    .dialogue-name {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--pink);
+      margin-bottom: 3px;
+    }
+
+    .dialogue-text {
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: #f5ecff;
+    }
+
+    .unlock-row { display: flex; gap: 8px; }
+    .code-input {
+      flex: 1;
+      background: rgba(0,0,0,0.55);
+      border: 1px solid rgba(255, 140, 66, 0.55);
+      border-radius: 10px;
+      padding: 11px 12px;
+      color: #fff;
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    .btn-submit {
+      padding: 0 18px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .error-msg {
+      color: #ff6b81;
+      font-size: 0.8rem;
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    /* 回憶照片樣式 */
+    .memory-photo {
+      width: 100%;
+      max-height: 240px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 140, 66, 0.5);
+      margin-bottom: 12px;
+      background: #1a0b2e;
+    }
+
+    /* 解鎖成功與最終通關畫面 */
+    .overlay-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 2, 18, 0.93);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 1200;
+    }
+    .overlay-modal.show { display: flex; }
+
+    .win-avatar {
+      width: 120px;
+      height: 120px;
+      border-radius: 18px;
+      object-fit: cover;
+      border: 3px solid #ffd700;
+      box-shadow: 0 0 24px rgba(255, 140, 66, 0.6);
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, var(--purple), var(--orange));
+    }
+
+    .passed-title {
+      font-size: 2.6rem;
+      font-weight: 900;
+      font-style: italic;
+      color: #ffd700;
+      text-shadow: 0 0 20px rgba(255, 140, 66, 0.85), 0 0 36px rgba(255, 42, 133, 0.7);
+      margin: 0 0 6px;
+    }
+
+    .passed-sub {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      margin-bottom: 14px;
+    }
+
+    .passed-msg {
+      max-width: 320px;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: #f3e8ff;
+      margin-bottom: 22px;
+    }
+
+    .reset-link {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      z-index: 500;
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.45);
+      background: rgba(14,4,26,0.7);
+      border: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 台北市互動地圖 -->
+  <div id="map"></div>
+
+  <!-- 頂部 HUD -->
+  <header class="hud-bar">
+    <div class="brand">VICE CITY // HEIST</div>
+    <div class="stars" id="starBar">
+      <span class="star">★</span>
+      <span class="star">★</span>
+      <span class="star">★</span>
+      <span class="star">★</span>
+    </div>
+  </header>
+
+  <!-- 右上快捷鈕 -->
+  <div class="map-controls">
+    <button class="fab-btn" onclick="focusMainRoute()">🎯 主線任務</button>
+    <button class="fab-btn pink" onclick="focusMemory()">💖 回憶彩蛋</button>
+  </div>
+
+  <!-- 左下重置進度（方便測試） -->
+  <button class="reset-link" onclick="resetProgress()">重置進度</button>
+
+  <!-- 開場簡報畫面 -->
+  <div id="introOverlay" class="intro-overlay">
+    <div class="intro-box">
+      <h1 class="intro-title">THE BIRTHDAY HEIST</h1>
+      <div style="font-size:0.75rem; letter-spacing:2px; color:var(--cyan);">HOWARD &amp; EVELYN // TAIPEI</div>
+      <div class="intro-text">
+        <strong>Evelyn：</strong>「Howard，歡迎來到今晚的特別行動！我在台北市各處留了 4 個任務座標，另外在地圖裡也偷偷藏了幾顆我們的回憶彩蛋。準備好點亮 4 顆星星了嗎？」
+      </div>
+      <button class="btn-neon" onclick="startGame()">進入任務地圖 // START</button>
+    </div>
+  </div>
+
+  <!-- 底部任務 / 回憶抽屜 -->
+  <div id="drawer" class="drawer">
+    <div id="drawerContent"></div>
+  </div>
+
+  <!-- 單關解鎖成功 / 最終通關彈窗 -->
+  <div id="winModal" class="overlay-modal">
+    <img src="./howard.png" alt="Howard" class="win-avatar" onerror="this.style.display='none'" />
+    <h2 id="winTitle" class="passed-title">MISSION<br>PASSED!</h2>
+    <div id="winSub" class="passed-sub">RESPECT +</div>
+    <div id="winMsg" class="passed-msg"></div>
+    <button class="btn-neon" style="max-width:240px;" onclick="closeWinModal()">繼續行動</button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 【任務與回憶設定區】你只需要改這裡的文字、密碼與 coords [緯度, 經度] 即可！
+    // =========================================================================
+    const START_POINT = {
+      title: "起點：任務集合處",
+      address: "臺北市信義區松壽路2號1F",
+      coords: [25.0356, 121.5625]
+    };
+
+    const MISSIONS = [
+      {
+        id: 1,
+        icon: "🥤",
+        title: "補給站搶灘",
+        address: "臺北市信義區信義路五段5號2樓",
+        coords: [25.0336, 121.5623],
+        code: "1024", // 不分大小寫
+        evelynLine: "Howard，先去超商補滿體力條！買完你最愛的飲料後，跟我拿第一組通關密碼吧。",
+        howardWinLine: "補給到手，體力回滿！第一顆星亮起來了。"
+      },
+      {
+        id: 2,
+        icon: "🧸",
+        title: "手作娃娃吊飾",
+        address: "臺北市中山區中山北路二段62巷32號1F",
+        coords: [25.0551, 121.5328],
+        code: "VICE",
+        evelynLine: "這關考驗你的美感囉！照著對方的意象選配件做出一隻娃娃吊飾，做好後解鎖下一站。",
+        howardWinLine: "這隻吊飾做得不錯吧，下一站走起！"
+      },
+      {
+        id: 3,
+        icon: "📸",
+        title: "情侶拍貼留證",
+        address: "臺北市大同區南京西路16號B1（誠品 R79）",
+        coords: [25.0529, 121.5191],
+        code: "8888",
+        evelynLine: "潛入 R79 拍一組最帥的情侶拍貼當作今晚的行動證據，完成後輸入密碼！",
+        howardWinLine: "證據拍好了，準備前往最後的安全屋。"
+      },
+      {
+        id: 4,
+        icon: "🍽️",
+        title: "安全屋集結（TODO）",
+        address: "待填入最終餐廳地址",
+        coords: [25.0418, 121.5505], // TODO：確定餐廳後替換為真實經緯度
+        code: "LOVE",
+        evelynLine: "最後一關就是今晚的生日大餐與最終大禮！輸入密碼解鎖 MISSION PASSED！",
+        howardWinLine: "所有合約全數通關！Howard，生日快樂！"
+      }
+    ];
+
+    const MEMORIES = [
+      {
+        id: "m1",
+        title: "初次約會 // FIRST DATE",
+        date: "YYYY-MM-DD", // 填入你們初次約會日期
+        address: "新北市新店區雙城路175之3號",
+        coords: [24.9488, 121.4888],
+        photo: "./memories/mem_01.jpg",
+        note: "這裡是我們故事開始的地方，沒想到一路走到現在一起在台北市解任務了！"
+      }
+      // 之後要加第二個回憶點，複製上面 { ... } 貼在這裡即可
+    ];
+
+    // =========================================================================
+    // 核心邏輯（一般情況下不需要修改）
+    // =========================================================================
+    const STORAGE_KEY = "vice_city_heist_map_v1";
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      started: false,
+      completedCount: 0
+    };
+
+    // 初始化台北市地圖（使用免費免金鑰的 CartoDB Dark Matter 底圖）
+    const map = L.map("map", { zoomControl: false }).setView([25.044, 121.54], 13);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      attribution: "&copy; OpenStreetMap &copy; CARTO",
+      maxZoom: 19
+    }).addTo(map);
+
+    const markerLayer = L.layerGroup().addTo(map);
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function updateStars() {
+      document.querySelectorAll("#starBar .star").forEach((s, i) => {
+        s.classList.toggle("active", i < state.completedCount);
+      });
+    }
+
+    function startGame() {
+      state.started = true;
+      saveState();
+      document.getElementById("introOverlay").classList.add("hidden");
+      focusMainRoute();
+    }
+
+    function renderMarkers() {
+      markerLayer.clearLayers();
+      updateStars();
+
+      // 1. 畫出起點標記
+      const startIcon = L.divIcon({
+        className: "",
+        html: `<div class="pin-wrapper pin-memory"><div class="pin-circle" style="background:#111;border-color:#fff;">🚩</div><div class="pin-label">起點</div></div>`,
+        iconSize: [40, 40]
+      });
+      L.marker(START_POINT.coords, { icon: startIcon }).addTo(markerLayer).on("click", () => {
+        openInfoDrawer("START POINT", START_POINT.title, START_POINT.address, "今晚行動的集合起點，點選發光的關卡圖標開始任務！");
+      });
+
+      // 2. 畫出 4 個主線任務標記
+      MISSIONS.forEach((m, index) => {
+        const isDone = index < state.completedCount;
+        const isActive = index === state.completedCount;
+        const statusClass = isDone ? "pin-done" : isActive ? "pin-active" : "pin-locked";
+        const displayIcon = isDone ? "✓" : isActive ? m.icon : "🔒";
+
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="pin-wrapper ${statusClass}"><div class="pin-circle">${displayIcon}</div><div class="pin-label">0${m.id} ${m.title}</div></div>`,
+          iconSize: [44, 44]
+        });
+
+        L.marker(m.coords, { icon }).addTo(markerLayer).on("click", () => openMissionDrawer(m, index));
+      });
+
+      // 3. 畫出回憶彩蛋標記
+      MEMORIES.forEach(mem => {
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="pin-wrapper pin-memory"><div class="pin-circle">💖</div><div class="pin-label">${mem.title.split("//")[0]}</div></div>`,
+          iconSize: [38, 38]
+        });
+        L.marker(mem.coords, { icon }).addTo(markerLayer).on("click", () => openMemoryDrawer(mem));
+      });
+    }
+
+    function openMissionDrawer(m, index) {
+      const isDone = index < state.completedCount;
+      const isActive = index === state.completedCount;
+      const drawer = document.getElementById("drawer");
+      const content = document.getElementById("drawerContent");
+
+      if (!isDone && !isActive) {
+        content.innerHTML = `
+          <div class="drawer-header">
+            <div>
+              <div class="drawer-tag">MISSION 0${m.id} // LOCKED</div>
+              <h3 class="drawer-title">尚未解鎖</h3>
+            </div>
+            <button class="btn-close" onclick="closeDrawer()">✕</button>
+          </div>
+          <p style="color:#d6c7e8;font-size:0.9rem;line-height:1.6;">請先完成前一項任務合約，才能解鎖此座標與 Evelyn 的指令！</p>
+        `;
+      } else {
+        content.innerHTML = `
+          <div class="drawer-header">
+            <div>
+              <div class="drawer-tag">MISSION 0${m.id} // ${isDone ? "COMPLETED" : "ACTIVE"}</div>
+              <h3 class="drawer-title">${m.icon} ${m.title}</h3>
+            </div>
+            <button class="btn-close" onclick="closeDrawer()">✕</button>
+          </div>
+          <div class="drawer-address">📍 ${m.address}</div>
+          <div class="dialogue-row">
+            <img src="./evelyn.png" alt="Evelyn" class="avatar" onerror="this.style.display='none'" />
+            <div>
+              <div class="dialogue-name">EVELYN</div>
+              <div class="dialogue-text">${m.evelynLine}</div>
+            </div>
+          </div>
+          ${isActive ? `
+            <div class="unlock-row">
+              <input type="text" class="code-input" id="passInput" placeholder="輸入通關密碼..." autocomplete="off" />
+              <button class="btn-submit" onclick="verifyCode(${m.id})">解鎖</button>
+            </div>
+            <div class="error-msg" id="errMsg"></div>
+          ` : `
+            <div style="padding:10px 12px;border-radius:10px;background:rgba(0,240,255,0.12);border:1px solid var(--cyan);color:var(--cyan);font-size:0.88rem;">
+              ✓ 任務已完成！${m.howardWinLine}
+            </div>
+          `}
+        `;
+      }
+      drawer.classList.add("open");
+      map.flyTo(m.coords, 15, { duration: 0.8 });
+    }
+
+    function openMemoryDrawer(mem) {
+      const content = document.getElementById("drawerContent");
+      content.innerHTML = `
+        <div class="drawer-header">
+          <div>
+            <div class="drawer-tag">MEMORY LOG // ${mem.date}</div>
+            <h3 class="drawer-title">💖 ${mem.title}</h3>
+          </div>
+          <button class="btn-close" onclick="closeDrawer()">✕</button>
+        </div>
+        <div class="drawer-address">📍 ${mem.address}</div>
+        <img src="${mem.photo}" alt="${mem.title}" class="memory-photo" onerror="this.style.display='none'" />
+        <p style="font-size:0.92rem;line-height:1.65;color:#f5ecff;margin:0;">${mem.note}</p>
+      `;
+      document.getElementById("drawer").classList.add("open");
+      map.flyTo(mem.coords, 15, { duration: 0.8 });
+    }
+
+    function openInfoDrawer(tag, title, address, note) {
+      const content = document.getElementById("drawerContent");
+      content.innerHTML = `
+        <div class="drawer-header">
+          <div>
+            <div class="drawer-tag">${tag}</div>
+            <h3 class="drawer-title">${title}</h3>
+          </div>
+          <button class="btn-close" onclick="closeDrawer()">✕</button>
+        </div>
+        <div class="drawer-address">📍 ${address}</div>
+        <p style="font-size:0.9rem;line-height:1.6;color:#e8d9f8;">${note}</p>
+      `;
+      document.getElementById("drawer").classList.add("open");
+    }
+
+    function closeDrawer() {
+      document.getElementById("drawer").classList.remove("open");
+    }
+
+    function verifyCode(missionId) {
+      const m = MISSIONS.find(item => item.id === missionId);
+      const val = document.getElementById("passInput").value.trim().toUpperCase();
+      if (val === m.code.toUpperCase()) {
+        state.completedCount++;
+        saveState();
+        closeDrawer();
+        renderMarkers();
+
+        const isFinal = state.completedCount === MISSIONS.length;
+        document.getElementById("winTitle").innerHTML = isFinal ? "MISSION<br>PASSED!" : `STAR ${state.completedCount}<br>UNLOCKED!`;
+        document.getElementById("winSub").textContent = isFinal ? "RESPECT + 100%" : "任務成功 // HOWARD";
+        document.getElementById("winMsg").textContent = m.howardWinLine;
+        document.getElementById("winModal").classList.add("show");
+      } else {
+        document.getElementById("errMsg").textContent = "密碼錯誤，再確認一下線索或問問 Evelyn！";
+      }
+    }
+
+    function closeWinModal() {
+      document.getElementById("winModal").classList.remove("show");
+    }
+
+    function focusMainRoute() {
+      closeDrawer();
+      const bounds = L.latLngBounds([START_POINT.coords, ...MISSIONS.map(m => m.coords)]);
+      map.fitBounds(bounds, { padding: [70, 50] });
+    }
+
+    function focusMemory() {
+      closeDrawer();
+      if (MEMORIES.length > 0) {
+        map.flyTo(MEMORIES[0].coords, 14, { duration: 1.0 });
+      }
+    }
+
+    function resetProgress() {
+      if (confirm("確定要重置任務進度嗎？")) {
+        localStorage.removeItem(STORAGE_KEY);
+        state = { started: false, completedCount: 0 };
+        document.getElementById("introOverlay").classList.remove("hidden");
+        renderMarkers();
+        focusMainRoute();
+      }
+    }
+
+    if (state.started) {
+      document.getElementById("introOverlay").classList.add("hidden");
+    }
+    renderMarkers();
+    focusMainRoute();
+  </script>
+</body>
+</html>
