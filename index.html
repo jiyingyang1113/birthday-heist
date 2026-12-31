@@ -44,9 +44,27 @@
       background: #0e041a;
     }
 
-    /* Vice City 紫粉霓虹濾鏡 */
+    /* 中性灰底色搭配低飽和青綠色地物 */
     .leaflet-tile-pane {
-      filter: hue-rotate(250deg) saturate(1.45) brightness(0.92) contrast(1.1);
+      filter: grayscale(0.68) saturate(0.72) hue-rotate(15deg) brightness(0.84) contrast(1.04);
+    }
+
+    /* 保留必要的地圖來源資訊，但降低存在感 */
+    .leaflet-control-attribution {
+      background: rgba(14, 4, 26, 0.62) !important;
+      border-radius: 7px 0 0 0;
+      color: rgba(255, 255, 255, 0.58);
+      font-size: 10px;
+      opacity: 0.58;
+      transition: opacity 0.2s ease;
+    }
+
+    .leaflet-control-attribution a {
+      color: #c3d9b4;
+    }
+
+    .leaflet-control-attribution:hover {
+      opacity: 1;
     }
 
     /* 頂部 HUD 列 */
@@ -113,6 +131,189 @@
     .fab-btn.pink {
       border-color: rgba(255, 42, 133, 0.6);
       color: var(--pink);
+    }
+
+    /* 底部橫向任務／回憶票券 */
+    .ticket-tray {
+      position: fixed;
+      left: 50%;
+      bottom: 76px;
+      width: min(720px, calc(100% - 24px));
+      padding: 10px 12px 12px;
+      border: 1px solid rgba(191, 230, 220, 0.2);
+      border-radius: 16px;
+      background: rgba(14, 4, 26, 0.38);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+      z-index: 600;
+    }
+
+    .ticket-tray.visible {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .ticket-tray-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 2px 8px;
+    }
+
+    .ticket-tray-title {
+      color: var(--cyan);
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+    }
+
+    .ticket-tray-close {
+      border: 0;
+      padding: 3px 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .ticket-list {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(0, 240, 255, 0.45) transparent;
+      padding: 0 1px 5px;
+    }
+
+    .ticket-card {
+      flex: 0 0 230px;
+      min-height: 82px;
+      padding: 10px 12px;
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-left: 3px solid var(--cyan);
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(28, 17, 45, 0.98), rgba(11, 20, 29, 0.96));
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.28);
+      color: var(--text-main);
+      text-align: left;
+      scroll-snap-align: start;
+      cursor: pointer;
+    }
+
+    .ticket-card.memory-ticket {
+      border-color: rgba(255, 42, 133, 0.4);
+      border-left-color: var(--pink);
+    }
+
+    .ticket-card.ticket-locked {
+      border-color: rgba(184, 163, 209, 0.25);
+      border-left-color: #81768d;
+      opacity: 1;
+    }
+
+    .ticket-locked .ticket-card-title,
+    .ticket-locked .ticket-card-subtitle { color: #b8a3d1; }
+
+    .ticket-card.ticket-active { box-shadow: inset 0 0 18px rgba(255, 42, 133, 0.12); }
+
+    .ticket-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .ticket-card-title {
+      overflow: hidden;
+      font-size: 0.82rem;
+      font-weight: 850;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ticket-status {
+      flex-shrink: 0;
+      color: var(--cyan);
+      font-size: 0.64rem;
+      font-weight: 800;
+    }
+
+    .ticket-locked .ticket-status { color: #c1b6ca; }
+    .ticket-memory .ticket-status { color: var(--pink); }
+
+    .ticket-card-subtitle {
+      overflow: hidden;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mission-toggle {
+      position: fixed;
+      left: 50%;
+      bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: calc(100% - 160px);
+      padding: 9px 15px;
+      border: 1px solid rgba(255, 42, 133, 0.65);
+      border-radius: 99px;
+      background: rgba(14, 4, 26, 0.92);
+      color: var(--text-main);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), 0 0 14px rgba(255, 42, 133, 0.18);
+      backdrop-filter: blur(8px);
+      transform: translateX(-50%);
+      z-index: 600;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+    }
+
+    .mission-toggle-label {
+      color: var(--pink);
+      font-size: 0.76rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .mission-toggle-current {
+      overflow: hidden;
+      max-width: 180px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mission-toggle:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    body.ticket-tray-open .mission-toggle,
+    body.drawer-open .mission-toggle {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate(-50%, 12px);
+    }
+
+    @media (max-width: 520px) {
+      .ticket-tray { bottom: 72px; }
+      .ticket-card { flex-basis: min(230px, 72vw); }
+      .mission-toggle { bottom: max(10px, env(safe-area-inset-bottom)); }
     }
 
     /* 自訂地圖標記 */
@@ -461,9 +662,24 @@
 
   <!-- 右上快捷鈕 -->
   <div class="map-controls">
-    <button class="fab-btn" onclick="focusMainRoute()">🎯 主線任務</button>
-    <button class="fab-btn pink" onclick="focusMemory()">💖 回憶彩蛋</button>
+    <button class="fab-btn" onclick="showMissionTickets()">🎯 主線任務</button>
+    <button class="fab-btn pink" onclick="showMemoryTickets()">💖 回憶彩蛋</button>
   </div>
+
+  <!-- 可左右滑動的任務／回憶票券列 -->
+  <section id="ticketTray" class="ticket-tray" aria-label="任務與回憶票券">
+    <div class="ticket-tray-header">
+      <div id="ticketTrayTitle" class="ticket-tray-title">MISSION TICKETS</div>
+      <button class="ticket-tray-close" onclick="hideTicketTray()" aria-label="收起票券列">✕</button>
+    </div>
+    <div id="ticketList" class="ticket-list" aria-live="polite"></div>
+  </section>
+
+  <!-- 收合式 Mission 快捷鈕：點擊直接開啟目前可進行的任務 -->
+  <button id="missionToggle" class="mission-toggle" onclick="openCurrentMission()">
+    <span class="mission-toggle-label">▤ MISSION</span>
+    <span id="missionToggleCurrent" class="mission-toggle-current">載入任務中…</span>
+  </button>
 
   <!-- 左下重置進度（方便測試） -->
   <button class="reset-link" onclick="resetProgress()">重置進度</button>
@@ -509,7 +725,7 @@
         id: 1,
         icon: "🥤",
         title: "補給站搶灘",
-        address: "臺北市信義區信義路五段5號2樓",
+        address: "7-11 世貿門市 (臺北市信義區信義路五段5號)",
         coords: [25.0336, 121.5623],
         code: "1024", // 不分大小寫
         evelynLine: "Howard，先去超商補滿體力條！買完你最愛的飲料後，跟我拿第一組通關密碼吧。",
@@ -519,7 +735,7 @@
         id: 2,
         icon: "🧸",
         title: "手作娃娃吊飾",
-        address: "臺北市中山區中山北路二段62巷32號1F",
+        address: "Object Taipei Store (臺北市中山區中山北路二段62巷32號1F)",
         coords: [25.0551, 121.5328],
         code: "VICE",
         evelynLine: "這關考驗你的美感囉！照著對方的意象選配件做出一隻娃娃吊飾，做好後解鎖下一站。",
@@ -551,8 +767,8 @@
       {
         id: "m1",
         title: "初次約會 // FIRST DATE",
-        date: "YYYY-MM-DD", // 填入你們初次約會日期
-        address: "新北市新店區雙城路175之3號",
+        date: "2024-12-15", // 填入你們初次約會日期
+        address: "貓谷 (新北市新店區雙城路175之3號)",
         coords: [24.9488, 121.4888],
         photo: "./memories/mem_01.jpg",
         note: "這裡是我們故事開始的地方，沒想到一路走到現在一起在台北市解任務了！"
@@ -569,10 +785,10 @@
       completedCount: 0
     };
 
-    // 初始化台北市地圖（使用免費免金鑰的 CartoDB Dark Matter 底圖）
+    // 初始化台北市地圖（使用 OpenStreetMap 公開底圖，不需要 API Key）
     const map = L.map("map", { zoomControl: false }).setView([25.044, 121.54], 13);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      attribution: "&copy; OpenStreetMap &copy; CARTO",
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
       maxZoom: 19
     }).addTo(map);
 
@@ -588,6 +804,84 @@
       });
     }
 
+    function updateMissionToggle() {
+      const button = document.getElementById("missionToggle");
+      const label = document.getElementById("missionToggleCurrent");
+      if (MISSIONS.length === 0) {
+        button.disabled = true;
+        label.textContent = "目前沒有任務";
+        return;
+      }
+
+      button.disabled = false;
+      const currentIndex = Math.min(state.completedCount, MISSIONS.length - 1);
+      const mission = MISSIONS[currentIndex];
+      label.textContent = state.completedCount >= MISSIONS.length
+        ? `全部完成 · ${mission.title}`
+        : `0${mission.id} ${mission.title}`;
+    }
+
+    function renderTicketTray(view) {
+      const tray = document.getElementById("ticketTray");
+      const title = document.getElementById("ticketTrayTitle");
+      const list = document.getElementById("ticketList");
+      tray.dataset.view = view;
+      tray.classList.add("visible");
+      document.body.classList.add("ticket-tray-open");
+
+      if (view === "missions") {
+        title.textContent = "MISSION TICKETS // 主線任務";
+        list.innerHTML = MISSIONS.map((mission, index) => {
+          const isDone = index < state.completedCount;
+          const isActive = index === state.completedCount;
+          const status = isDone ? "✓ 已完成" : isActive ? "● 進行中" : "🔒 尚未解鎖";
+          const statusClass = isDone ? "ticket-done" : isActive ? "ticket-active" : "ticket-locked";
+          return `
+            <button class="ticket-card ${statusClass}" onclick="openMissionDrawer(${index})">
+              <span class="ticket-card-top">
+                <span class="ticket-card-title">${mission.icon} 0${mission.id} ${mission.title}</span>
+                <span class="ticket-status">${status}</span>
+              </span>
+              <span class="ticket-card-subtitle">📍 ${mission.address}</span>
+            </button>
+          `;
+        }).join("") || '<div class="ticket-card ticket-locked">目前沒有任務</div>';
+        return;
+      }
+
+      title.textContent = "MEMORY TICKETS // 回憶彩蛋";
+      list.innerHTML = MEMORIES.map((memory, index) => `
+        <button class="ticket-card memory-ticket ticket-memory" onclick="openMemoryDrawer(${index})">
+          <span class="ticket-card-top">
+            <span class="ticket-card-title">💖 ${memory.title}</span>
+            <span class="ticket-status">回憶彩蛋</span>
+          </span>
+          <span class="ticket-card-subtitle">${memory.date} · ${memory.address}</span>
+        </button>
+      `).join("") || '<div class="ticket-card ticket-locked">目前沒有回憶彩蛋</div>';
+    }
+
+    function hideTicketTray() {
+      document.getElementById("ticketTray").classList.remove("visible");
+      document.body.classList.remove("ticket-tray-open");
+    }
+
+    function showMissionTickets() {
+      focusMainRoute();
+      renderTicketTray("missions");
+    }
+
+    function showMemoryTickets() {
+      focusMemory();
+      renderTicketTray("memories");
+    }
+
+    function openCurrentMission() {
+      if (MISSIONS.length === 0) return;
+      const currentIndex = Math.min(state.completedCount, MISSIONS.length - 1);
+      openMissionDrawer(currentIndex);
+    }
+
     function startGame() {
       state.started = true;
       saveState();
@@ -598,6 +892,9 @@
     function renderMarkers() {
       markerLayer.clearLayers();
       updateStars();
+      updateMissionToggle();
+      const tray = document.getElementById("ticketTray");
+      if (tray.classList.contains("visible")) renderTicketTray(tray.dataset.view);
 
       // 1. 畫出起點標記
       const startIcon = L.divIcon({
@@ -622,21 +919,25 @@
           iconSize: [44, 44]
         });
 
-        L.marker(m.coords, { icon }).addTo(markerLayer).on("click", () => openMissionDrawer(m, index));
+        L.marker(m.coords, { icon }).addTo(markerLayer).on("click", () => openMissionDrawer(index));
       });
 
       // 3. 畫出回憶彩蛋標記
-      MEMORIES.forEach(mem => {
+      MEMORIES.forEach((mem, index) => {
         const icon = L.divIcon({
           className: "",
           html: `<div class="pin-wrapper pin-memory"><div class="pin-circle">💖</div><div class="pin-label">${mem.title.split("//")[0]}</div></div>`,
           iconSize: [38, 38]
         });
-        L.marker(mem.coords, { icon }).addTo(markerLayer).on("click", () => openMemoryDrawer(mem));
+        L.marker(mem.coords, { icon }).addTo(markerLayer).on("click", () => openMemoryDrawer(index));
       });
     }
 
-    function openMissionDrawer(m, index) {
+    function openMissionDrawer(index) {
+      const m = MISSIONS[index];
+      if (!m) return;
+      hideTicketTray();
+      document.body.classList.add("drawer-open");
       const isDone = index < state.completedCount;
       const isActive = index === state.completedCount;
       const drawer = document.getElementById("drawer");
@@ -687,7 +988,11 @@
       map.flyTo(m.coords, 15, { duration: 0.8 });
     }
 
-    function openMemoryDrawer(mem) {
+    function openMemoryDrawer(memoryIndex) {
+      const mem = MEMORIES[memoryIndex];
+      if (!mem) return;
+      hideTicketTray();
+      document.body.classList.add("drawer-open");
       const content = document.getElementById("drawerContent");
       content.innerHTML = `
         <div class="drawer-header">
@@ -706,6 +1011,8 @@
     }
 
     function openInfoDrawer(tag, title, address, note) {
+      hideTicketTray();
+      document.body.classList.add("drawer-open");
       const content = document.getElementById("drawerContent");
       content.innerHTML = `
         <div class="drawer-header">
@@ -723,6 +1030,7 @@
 
     function closeDrawer() {
       document.getElementById("drawer").classList.remove("open");
+      document.body.classList.remove("drawer-open");
     }
 
     function verifyCode(missionId) {
